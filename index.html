@@ -16,9 +16,6 @@
     .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
     button { background: #f59e0b; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-size: 15px; cursor: pointer; font-weight: bold; margin: 5px 3px; }
     button.sucesso { background: #16a34a; }
-    button.perigo { background: #dc2626; }
-    .status { padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: bold; }
-    .status.aguardando { background: #fef3c7; color: #92400e; }
     .pedido { border-left: 4px solid #f59e0b; padding: 12px 15px; margin: 10px 0; background: #fffbeb; border-radius: 6px; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
     .tab { padding: 10px 15px; background: #ddd; border-radius: 6px; cursor: pointer; font-size: 14px; }
@@ -49,7 +46,6 @@
     <div class="tab" onclick="mostrarAba('financeiro')">💰 Financeiro</div>
   </div>
 
-  <!-- Pedidos -->
   <div id="pedidos" class="aba mostra">
     <div class="card">
       <h3>📦 Aguardando Confirmação de PIX</h3>
@@ -57,7 +53,6 @@
     </div>
   </div>
 
-  <!-- Usuários -->
   <div id="usuarios" class="aba">
     <div class="card">
       <h3>👤 Todos os Usuários</h3>
@@ -65,7 +60,6 @@
     </div>
   </div>
 
-  <!-- Financeiro -->
   <div id="financeiro" class="aba">
     <div class="card">
       <h3>💰 Resumo Financeiro</h3>
@@ -94,16 +88,16 @@ const db = firebase.firestore();
 let usuarioAtual = null;
 
 auth.onAuthStateChanged(async (user) => {
-  if (!user) { window.location.href = 'index.html'; return; }
+  if (!user) { window.location.href = 'https://roberthsilva20.github.io/motoflash/'; return; }
   try {
     const doc = await db.collection('usuarios').doc(user.uid).get();
-    if (!doc.exists) { await auth.signOut(); window.location.href = 'index.html'; return; }
+    if (!doc.exists) { await auth.signOut(); window.location.href = 'https://roberthsilva20.github.io/motoflash/'; return; }
     usuarioAtual = { uid: user.uid, ...doc.data() };
     
     if (usuarioAtual.Tipo !== 'dono') {
       alert('⚠️ Acesso restrito ao dono!');
       await auth.signOut();
-      window.location.href = 'index.html';
+      window.location.href = 'https://roberthsilva20.github.io/motoflash/';
       return;
     }
     
@@ -118,7 +112,7 @@ auth.onAuthStateChanged(async (user) => {
 });
 
 function sair() {
-  auth.signOut().then(() => window.location.href = 'index.html');
+  auth.signOut().then(() => window.location.href = 'https://roberthsilva20.github.io/motoflash/');
 }
 
 function mostrarAba(nome) {
