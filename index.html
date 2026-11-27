@@ -9,190 +9,121 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
-    body { background: #f4f4f4; padding: 20px; }
-    header { background: #111; color: white; padding: 18px 20px; border-radius: 10px; margin-bottom: 20px; }
-    h1 { font-size: 22px; text-align: center; }
-    .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    h2 { font-size: 18px; margin-bottom: 15px; color: #333; border-bottom: 2px solid #eee; padding-bottom: 8px; }
-    .pedido { padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #f59e0b; }
-    .pedido-confirmado { border-left-color: #16a34a; background: #f0fdf4; }
-    button { padding: 10px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
-    button:active { opacity: 0.8; }
-    .btn-confirmar { background: #16a34a; color: white; margin-top: 8px; }
-    .btn-entregue { background: #3b82f6; color: white; margin-top: 8px; }
-    .status { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-bottom: 8px; }
-    .pendente { background: #fef3c7; color: #92400e; }
-    .confirmado { background: #d1fae5; color: #065f46; }
-    .aceito { background: #dbeafe; color: #1e40af; }
-    .entregue { background: #e5e7eb; color: #4b5563; }
-    .sair { background: #eee; color: #333; margin-bottom: 20px; width: auto; }
-    .aviso { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px; margin-bottom: 20px; border-radius: 0 6px 6px 0; font-size: 14px; color: #1e40af; }
-    .carregando { text-align: center; padding: 30px; color: #666; }
+    body { background: #f4f4f4; padding: 15px; }
+    header { background: #111; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center; }
+    .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+    h2 { font-size: 18px; margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+    .pedido { padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; }
+    .btn { background: #22c55e; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+    .sair { background: #666; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; margin-bottom: 15px; }
+    .sem-dados { color: #666; font-style: italic; text-align: center; padding: 20px; }
   </style>
 </head>
 <body>
-
+  <button class="sair" onclick="sair()">← Sair</button>
+  
   <header>
     <h1>🏍️ Painel do Dono — Motoflash</h1>
   </header>
 
-  <button class="sair" onclick="sair()">← Sair</button>
-
-  <div class="aviso">
-    💡 <strong>Fluxo:</strong> Restaurante faz PIX → aparece aqui como "Aguardando confirmação" → você confirma → só então o motoboy vê o pedido.
-  </div>
-
   <div class="card">
     <h2>⏳ Aguardando Confirmação de PIX</h2>
-    <div id="listaPendentes"><p class="carregando">Carregando...</p></div>
+    <div id="lista-pendentes"><p class="sem-dados">Carregando...</p></div>
   </div>
 
   <div class="card">
-    <h2>✅ Pedidos Confirmados / Em Andamento</h2>
-    <div id="listaConfirmados"><p class="carregando">Carregando...</p></div>
+    <h2>✅ Pedidos Confirmados</h2>
+    <div id="lista-confirmados"><p class="sem-dados">Nenhum pedido ainda.</p></div>
   </div>
 
   <div class="card">
-    <h2>📊 Resumo de Ganhos</h2>
-    <div id="resumo">
-      <p>Total de pedidos: <strong id="totalPedidos">0</strong></p>
-      <p>Sua taxa total (20%): <strong id="totalTaxa">R$ 0,00</strong></p>
-    </div>
+    <h2>📊 Resumo</h2>
+    <p><strong>Total de pedidos:</strong> <span id="total-pedidos">0</span></p>
+    <p><strong>Sua taxa (20%):</strong> R$ <span id="total-taxa">0,00</span></p>
   </div>
 
-<script>
-const firebaseConfig = {
-  apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
-  authDomain: "motoflash-b1396.firebaseapp.com",
-  projectId: "motoflash-b1396",
-  storageBucket: "motoflash-b1396.firebasestorage.app",
-  messagingSenderId: "709365607477",
-  appId: "1:709365607477:web:5a83bf82fafef1ca9e957c"
-};
+  <script>
+    // COPIA A PARTE "firebaseConfig" DO SEU index.html E COLA AQUI ABAIXO
+    const firebaseConfig = {
+      
+    };
 
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
 
-let unsubscribePendentes = null;
-let unsubscribeConfirmados = null;
-
-function verificarAcesso() {
-  auth.onAuthStateChanged(user => {
-    if (!user) {
-      document.body.innerHTML = '<div style="text-align:center; padding:50px;"><h2>🔒 Faça login para acessar</h2><p>Volte para a página principal e entre com sua conta de dono.</p></div>';
-    } else {
-      carregarPedidos();
+    function sair() {
+      auth.signOut().then(() => window.location.reload());
     }
-  });
-}
 
-verificarAcesso();
-
-function sair() {
-  if (unsubscribePendentes) unsubscribePendentes();
-  if (unsubscribeConfirmados) unsubscribeConfirmados();
-  auth.signOut();
-  location.reload();
-}
-
-window.confirmarPix = async function(id) {
-  if (!confirm('✅ Tem certeza que já recebeu o PIX desse pedido? Ao confirmar, ele ficará visível para os motoboys.')) return;
-  
-  try {
-    await db.collection('pedidos').doc(id).update({
-      status: 'disponivel',
-      dataConfirmacao: new Date()
-    });
-    alert('✅ PIX confirmado! Pedido liberado para os motoboys.');
-  } catch (erro) {
-    alert('Erro: ' + erro.message);
-  }
-};
-
-window.marcarEntregue = async function(id) {
-  try {
-    await db.collection('pedidos').doc(id).update({
-      status: 'entregue',
-      dataEntregue: new Date()
-    });
-    alert('✅ Pedido marcado como entregue!');
-  } catch (erro) {
-    alert('Erro: ' + erro.message);
-  }
-};
-
-function carregarPedidos() {
-  let totalTaxa = 0;
-  let totalCount = 0;
-
-  unsubscribePendentes = db.collection('pedidos')
-    .where('status', '==', 'aguardando_pix')
-    .orderBy('data', 'desc')
-    .onSnapshot(snapshot => {
-      let html = '';
-      if (snapshot.empty) {
-        html = '<p style="color:#888; text-align:center; padding:15px;">Nenhum pedido aguardando confirmação.</p>';
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        document.getElementById("lista-pendentes").innerHTML = 
+          '<p class="sem-dados">Faça login na página principal primeiro.</p>';
+        return;
       }
-      snapshot.forEach(doc => {
-        const p = { id: doc.id, ...doc.data() };
-        html += `<div class="pedido">
-          <span class="status pendente">⏳ Aguardando PIX</span>
-          <p><strong>Restaurante:</strong> ${p.restaurante}</p>
-          <p><strong>Endereço:</strong> ${p.endereco}</p>
-          <p><strong>Valor total:</strong> R$ ${p.valorTotal.toFixed(2)}</p>
-          <p><strong>Sua parte (20%):</strong> R$ ${p.taxa.toFixed(2)}</p>
-          <p><strong>Motoboy recebe:</strong> R$ ${p.valorMoto.toFixed(2)}</p>
-          <button class="btn-confirmar" onclick="confirmarPix('${p.id}')">✅ Confirmar que recebi o PIX</button>
-        </div>`;
-      });
-      document.getElementById('listaPendentes').innerHTML = html;
+      carregarPedidos();
     });
 
-  unsubscribeConfirmados = db.collection('pedidos')
-    .where('status', 'in', ['disponivel', 'aceito', 'entregue'])
-    .orderBy('data', 'desc')
-    .onSnapshot(snapshot => {
-      let html = '';
-      totalTaxa = 0;
-      totalCount = 0;
-      
-      if (snapshot.empty) {
-        html = '<p style="color:#888; text-align:center; padding:15px;">Nenhum pedido confirmado ainda.</p>';
-      }
-      snapshot.forEach(doc => {
-        const p = { id: doc.id, ...doc.data() };
-        totalCount++;
-        totalTaxa += p.taxa || 0;
+    function carregarPedidos() {
+      db.collection("pedidos").orderBy("data", "desc").onSnapshot(snapshot => {
+        const pendentes = document.getElementById("lista-pendentes");
+        const confirmados = document.getElementById("lista-confirmados");
+        let totalTaxa = 0, totalPedidos = 0;
         
-        let statusClass, statusTexto;
-        if (p.status === 'disponivel') {
-          statusClass = 'confirmado';
-          statusTexto = '✅ Disponível para motoboys';
-        } else if (p.status === 'aceito') {
-          statusClass = 'aceito';
-          statusTexto = '🔵 Aceito por: ' + (p.motoboy || 'Desconhecido');
-        } else {
-          statusClass = 'entregue';
-          statusTexto = '✅ Entregue';
+        pendentes.innerHTML = "";
+        confirmados.innerHTML = "";
+
+        if (snapshot.empty) {
+          pendentes.innerHTML = '<p class="sem-dados">Nenhum pedido ainda.</p>';
+          return;
         }
-        
-        html += `<div class="pedido pedido-confirmado">
-          <span class="status ${statusClass}">${statusTexto}</span>
-          <p><strong>Restaurante:</strong> ${p.restaurante}</p>
-          <p><strong>Endereço:</strong> ${p.endereco}</p>
-          <p><strong>Valor total:</strong> R$ ${p.valorTotal.toFixed(2)}</p>
-          <p><strong>Sua parte (20%):</strong> R$ ${p.taxa.toFixed(2)}</p>
-          ${p.status !== 'entregue' ? `<button class="btn-entregue" onclick="marcarEntregue('${p.id}')">📦 Marcar como Entregue</button>` : ''}
-        </div>`;
-      });
-      
-      document.getElementById('listaConfirmados').innerHTML = html;
-      document.getElementById('totalPedidos').textContent = totalCount;
-      document.getElementById('totalTaxa').textContent = 'R$ ' + totalTaxa.toFixed(2);
-    });
-}
-</script>
 
+        snapshot.forEach(doc => {
+          const p = doc.data();
+          const id = doc.id;
+          totalPedidos++;
+          const taxa = p.taxa || Math.round((p.valorTotal || 0) * 0.20);
+          totalTaxa += taxa;
+          const data = p.data ? new Date(p.data.toDate()).toLocaleString('pt-BR') : "Sem data";
+
+          if (p.status === "aguardando_pix") {
+            pendentes.innerHTML += `
+              <div class="pedido">
+                <p><strong>Restaurante:</strong> ${p.restaurante || "-"}</p>
+                <p><strong>Endereço:</strong> ${p.endereco || "-"}</p>
+                <p><strong>Valor:</strong> R$ ${(p.valorTotal || 0).toFixed(2).replace('.', ',')}</p>
+                <p><strong>Sua parte:</strong> R$ ${taxa.toFixed(2).replace('.', ',')}</p>
+                <p><strong>Data:</strong> ${data}</p>
+                <button class="btn" onclick="confirmarPix('${id}')">✅ Confirmar PIX Recebido</button>
+              </div>
+            `;
+          } else if (p.status === "confirmado") {
+            confirmados.innerHTML += `
+              <div class="pedido">
+                <p><strong>Restaurante:</strong> ${p.restaurante || "-"}</p>
+                <p><strong>Valor:</strong> R$ ${(p.valorTotal || 0).toFixed(2).replace('.', ',')}</p>
+                <p><strong>Data:</strong> ${data}</p>
+              </div>
+            `;
+          }
+        });
+
+        if (!pendentes.innerHTML) pendentes.innerHTML = '<p class="sem-dados">Nenhum pedido aguardando.</p>';
+        if (!confirmados.innerHTML) confirmados.innerHTML = '<p class="sem-dados">Nenhum pedido confirmado.</p>';
+        
+        document.getElementById("total-pedidos").textContent = totalPedidos;
+        document.getElementById("total-taxa").textContent = totalTaxa.toFixed(2).replace('.', ',');
+      });
+    }
+
+    window.confirmarPix = function(id) {
+      if (confirm("Confirma que recebeu o PIX?")) {
+        db.collection("pedidos").doc(id).update({ status: "confirmado" })
+          .then(() => alert("✅ Confirmado!"))
+          .catch(err => alert("Erro: " + err.message));
+      }
+    }
+  </script>
 </body>
 </html>
