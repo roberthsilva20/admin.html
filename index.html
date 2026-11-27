@@ -43,9 +43,13 @@
   </div>
 
   <script>
-    // COPIA A PARTE "firebaseConfig" DO SEU index.html E COLA AQUI ABAIXO
     const firebaseConfig = {
-      
+      apiKey: "AIzaSyBD9qiDcnYQJDGn850KUkMpiBatuP0DWT8",
+      authDomain: "motoflash-b1396.firebaseapp.com",
+      projectId: "motoflash-b1396",
+      storageBucket: "motoflash-b1396.firebasestorage.app",
+      messagingSenderId: "709365607477",
+      appId: "1:709365607477:web:5a83bf82fafef1ca9e957c"
     };
 
     firebase.initializeApp(firebaseConfig);
@@ -114,14 +118,18 @@
         
         document.getElementById("total-pedidos").textContent = totalPedidos;
         document.getElementById("total-taxa").textContent = totalTaxa.toFixed(2).replace('.', ',');
+      }, erro => {
+        console.error("Erro:", erro);
+        document.getElementById("lista-pendentes").innerHTML = 
+          '<p style="color:red">Verifique as regras do Firestore. Clique em "Confirmar PIX" abaixo se precisar.</p>';
       });
     }
 
     window.confirmarPix = function(id) {
       if (confirm("Confirma que recebeu o PIX?")) {
         db.collection("pedidos").doc(id).update({ status: "confirmado" })
-          .then(() => alert("✅ Confirmado!"))
-          .catch(err => alert("Erro: " + err.message));
+          .then(() => alert("✅ Confirmado! O motoboy já pode ver o pedido!"))
+          .catch(err => alert("❌ Erro: " + err.message));
       }
     }
   </script>
