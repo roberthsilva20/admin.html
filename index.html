@@ -9,69 +9,56 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
-    body { background: #f4f4f4; padding: 15px; }
-    header { background: #111; color: white; padding: 15px 20px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-    h1 { font-size: 20px; }
-    .sair { background: #dc2626; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
-    .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-    button { background: #f59e0b; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-size: 15px; cursor: pointer; font-weight: bold; margin: 5px 3px; }
-    button.sucesso { background: #16a34a; }
-    .pedido { border-left: 4px solid #f59e0b; padding: 12px 15px; margin: 10px 0; background: #fffbeb; border-radius: 6px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
-    .tab { padding: 10px 15px; background: #ddd; border-radius: 6px; cursor: pointer; font-size: 14px; }
-    .tab.ativa { background: #f59e0b; color: white; }
-    .aba { display: none; }
-    .aba.mostra { display: block; }
-    .carregando { text-align: center; padding: 50px; font-size: 18px; color: #666; }
-    .vazio { text-align: center; color: #888; padding: 20px; }
-    .valor-destaque { font-size: 22px; font-weight: bold; color: #16a34a; }
-    hr { border: none; border-top: 1px solid #eee; margin: 15px 0; }
+    body { background: #f4f4f4; padding: 20px; }
+    header { background: #111; color: white; padding: 18px 20px; border-radius: 10px; margin-bottom: 20px; }
+    h1 { font-size: 22px; text-align: center; }
+    .card { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h2 { font-size: 18px; margin-bottom: 15px; color: #333; border-bottom: 2px solid #eee; padding-bottom: 8px; }
+    .pedido { padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #f59e0b; }
+    .pedido-confirmado { border-left-color: #16a34a; background: #f0fdf4; }
+    button { padding: 10px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    button:active { opacity: 0.8; }
+    .btn-confirmar { background: #16a34a; color: white; margin-top: 8px; }
+    .btn-entregue { background: #3b82f6; color: white; margin-top: 8px; }
+    .status { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-bottom: 8px; }
+    .pendente { background: #fef3c7; color: #92400e; }
+    .confirmado { background: #d1fae5; color: #065f46; }
+    .aceito { background: #dbeafe; color: #1e40af; }
+    .entregue { background: #e5e7eb; color: #4b5563; }
+    .sair { background: #eee; color: #333; margin-bottom: 20px; width: auto; }
+    .aviso { background: #eff6ff; border-left: 4px solid #3b82f6; padding: 12px; margin-bottom: 20px; border-radius: 0 6px 6px 0; font-size: 14px; color: #1e40af; }
+    .carregando { text-align: center; padding: 30px; color: #666; }
   </style>
 </head>
 <body>
 
-<div id="telaCarregando" class="carregando">🔄 Carregando...</div>
-<div id="conteudo" style="display:none;">
   <header>
-    <div>
-      <h1>🏍️ Painel do Dono</h1>
-      <p id="nomeUsuario" style="opacity:0.8; font-size:14px;"></p>
-    </div>
-    <button class="sair" onclick="sair()">Sair</button>
+    <h1>🏍️ Painel do Dono — Motoflash</h1>
   </header>
 
-  <div class="tabs">
-    <div class="tab ativa" onclick="mostrarAba('pedidos')">📦 Pedidos</div>
-    <div class="tab" onclick="mostrarAba('usuarios')">👤 Usuários</div>
-    <div class="tab" onclick="mostrarAba('financeiro')">💰 Financeiro</div>
+  <button class="sair" onclick="sair()">← Sair</button>
+
+  <div class="aviso">
+    💡 <strong>Fluxo:</strong> Restaurante faz PIX → aparece aqui como "Aguardando confirmação" → você confirma → só então o motoboy vê o pedido.
   </div>
 
-  <div id="pedidos" class="aba mostra">
-    <div class="card">
-      <h3>📦 Aguardando Confirmação de PIX</h3>
-      <div id="listaPedidos"></div>
-    </div>
+  <div class="card">
+    <h2>⏳ Aguardando Confirmação de PIX</h2>
+    <div id="listaPendentes"><p class="carregando">Carregando...</p></div>
   </div>
 
-  <div id="usuarios" class="aba">
-    <div class="card">
-      <h3>👤 Todos os Usuários</h3>
-      <div id="listaUsuarios"></div>
-    </div>
+  <div class="card">
+    <h2>✅ Pedidos Confirmados / Em Andamento</h2>
+    <div id="listaConfirmados"><p class="carregando">Carregando...</p></div>
   </div>
 
-  <div id="financeiro" class="aba">
-    <div class="card">
-      <h3>💰 Resumo Financeiro</h3>
-      <p style="font-size:17px; margin:8px 0;">Total de entregas: <strong id="totalEntregas">0</strong></p>
-      <p style="font-size:17px; margin:8px 0;">Sua receita: <span class="valor-destaque" id="suaReceita">R$ 0,00</span></p>
-      <p style="font-size:15px; margin:8px 0; color:#666;">Total motoboys: <span id="totalMotoboys">R$ 0,00</span></p>
-      <hr>
-      <h4>📋 Histórico</h4>
-      <div id="historico"></div>
+  <div class="card">
+    <h2>📊 Resumo de Ganhos</h2>
+    <div id="resumo">
+      <p>Total de pedidos: <strong id="totalPedidos">0</strong></p>
+      <p>Sua taxa total (20%): <strong id="totalTaxa">R$ 0,00</strong></p>
     </div>
   </div>
-</div>
 
 <script>
 const firebaseConfig = {
@@ -80,135 +67,132 @@ const firebaseConfig = {
   projectId: "motoflash-b1396",
   storageBucket: "motoflash-b1396.firebasestorage.app",
   messagingSenderId: "709365607477",
-  appId: "1:709365607477:web:5a83b8c5e46a6b7c8d9e0f"
+  appId: "1:709365607477:web:5a83bf82fafef1ca9e957c"
 };
+
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-let usuarioAtual = null;
 
-auth.onAuthStateChanged(async (user) => {
-  if (!user) { window.location.href = 'https://roberthsilva20.github.io/motoflash/'; return; }
-  try {
-    const doc = await db.collection('usuarios').doc(user.uid).get();
-    if (!doc.exists) { await auth.signOut(); window.location.href = 'https://roberthsilva20.github.io/motoflash/'; return; }
-    usuarioAtual = { uid: user.uid, ...doc.data() };
-    
-    if (usuarioAtual.Tipo !== 'dono') {
-      alert('⚠️ Acesso restrito ao dono!');
-      await auth.signOut();
-      window.location.href = 'https://roberthsilva20.github.io/motoflash/';
-      return;
+let unsubscribePendentes = null;
+let unsubscribeConfirmados = null;
+
+function verificarAcesso() {
+  auth.onAuthStateChanged(user => {
+    if (!user) {
+      document.body.innerHTML = '<div style="text-align:center; padding:50px;"><h2>🔒 Faça login para acessar</h2><p>Volte para a página principal e entre com sua conta de dono.</p></div>';
+    } else {
+      carregarPedidos();
     }
-    
-    document.getElementById('telaCarregando').style.display = 'none';
-    document.getElementById('conteudo').style.display = 'block';
-    document.getElementById('nomeUsuario').textContent = usuarioAtual.Nome;
-    carregarTudo();
-  } catch (e) {
-    console.error(e);
-    alert('Erro: ' + e.message);
-  }
-});
+  });
+}
+
+verificarAcesso();
 
 function sair() {
-  auth.signOut().then(() => window.location.href = 'https://roberthsilva20.github.io/motoflash/');
+  if (unsubscribePendentes) unsubscribePendentes();
+  if (unsubscribeConfirmados) unsubscribeConfirmados();
+  auth.signOut();
+  location.reload();
 }
 
-function mostrarAba(nome) {
-  document.querySelectorAll('.aba').forEach(a => a.classList.remove('mostra'));
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('ativa'));
-  document.getElementById(nome).classList.add('mostra');
-  event.target.classList.add('ativa');
-}
-
-async function carregarTudo() {
-  carregarPedidos();
-  carregarUsuarios();
-  carregarFinanceiro();
-}
-
-async function carregarPedidos() {
-  const snap = await db.collection('pedidos').where('status', '==', 'aguardando-pix').orderBy('data', 'desc').get();
-  document.getElementById('listaPedidos').innerHTML = snap.empty
-    ? '<p class="vazio">Nenhum pedido aguardando PIX ✅</p>'
-    : snap.docs.map(doc => {
-        const p = { id: doc.id, ...doc.data() };
-        return `
-          <div class="pedido">
-            <p><strong>Restaurante:</strong> ${p.nomeRestaurante}</p>
-            <p><strong>Entrega:</strong> ${p.endereco}</p>
-            <p>💰 Sua parte: R$ 2,00 | 🏍️ Motoboy: R$ 8,00</p>
-            <button class="sucesso" onclick="confirmarPix('${p.id}')">✅ PIX CONFIRMADO — Liberar</button>
-          </div>
-        `;
-      }).join('');
-}
-
-async function confirmarPix(idPedido) {
-  if (!confirm('Confirma recebimento do PIX?')) return;
-  const pedidoRef = db.collection('pedidos').doc(idPedido);
-  const pedido = (await pedidoRef.get()).data();
+window.confirmarPix = async function(id) {
+  if (!confirm('✅ Tem certeza que já recebeu o PIX desse pedido? Ao confirmar, ele ficará visível para os motoboys.')) return;
   
-  await db.runTransaction(async (tx) => {
-    tx.update(pedidoRef, {
+  try {
+    await db.collection('pedidos').doc(id).update({
       status: 'disponivel',
-      dataPixConfirmado: new Date().toISOString(),
-      confirmadoPor: usuarioAtual.Nome
+      dataConfirmacao: new Date()
     });
-    tx.collection('historico').add({
-      idPedido: idPedido,
-      restaurante: pedido.nomeRestaurante,
-      endereco: pedido.endereco,
-      taxaDono: 2.00,
-      valorMotoboy: 8.00,
-      data: new Date().toISOString()
+    alert('✅ PIX confirmado! Pedido liberado para os motoboys.');
+  } catch (erro) {
+    alert('Erro: ' + erro.message);
+  }
+};
+
+window.marcarEntregue = async function(id) {
+  try {
+    await db.collection('pedidos').doc(id).update({
+      status: 'entregue',
+      dataEntregue: new Date()
     });
-  });
-  
-  alert('✅ Pedido liberado!');
-  carregarPedidos();
-  carregarFinanceiro();
-}
+    alert('✅ Pedido marcado como entregue!');
+  } catch (erro) {
+    alert('Erro: ' + erro.message);
+  }
+};
 
-async function carregarUsuarios() {
-  const snap = await db.collection('usuarios').orderBy('DataCadastro', 'desc').get();
-  document.getElementById('listaUsuarios').innerHTML = snap.empty
-    ? '<p class="vazio">Nenhum usuário cadastrado.</p>'
-    : snap.docs.map(doc => {
-        const u = doc.data();
-        const tipo = u.Tipo === 'restaurante' ? '🍽️ Restaurante' : u.Tipo === 'motoboy' ? '🏍️ Motoboy' : '👨‍💼 Dono';
-        return `
-          <div style="padding:12px 0; border-bottom:1px solid #eee;">
-            <strong>${u.Nome}</strong> — ${tipo}<br>
-            <span style="font-size:13px; color:#666;">${u.Email}</span>
-          </div>
-        `;
-      }).join('');
-}
+function carregarPedidos() {
+  let totalTaxa = 0;
+  let totalCount = 0;
 
-async function carregarFinanceiro() {
-  const snap = await db.collection('historico').orderBy('data', 'desc').get();
-  const totalDono = snap.docs.reduce((s, d) => s + (d.data().taxaDono || 0), 0);
-  const totalMotoboys = snap.docs.reduce((s, d) => s + (d.data().valorMotoboy || 0), 0);
-  
-  document.getElementById('totalEntregas').textContent = snap.size;
-  document.getElementById('suaReceita').textContent = `R$ ${totalDono.toFixed(2)}`;
-  document.getElementById('totalMotoboys').textContent = `R$ ${totalMotoboys.toFixed(2)}`;
-  
-  document.getElementById('historico').innerHTML = snap.empty
-    ? '<p class="vazio">Nenhuma entrega concluída.</p>'
-    : snap.docs.map(doc => {
-        const h = doc.data();
-        const data = new Date(h.data).toLocaleString('pt-BR');
-        return `
-          <div style="padding:8px 0; border-bottom:1px solid #eee; font-size:14px;">
-            <strong>${data}</strong> — ${h.restaurante}<br>
-            Sua parte: R$ ${h.taxaDono.toFixed(2)} | Motoboy: R$ ${h.valorMotoboy.toFixed(2)}
-          </div>
-        `;
-      }).join('');
+  unsubscribePendentes = db.collection('pedidos')
+    .where('status', '==', 'aguardando_pix')
+    .orderBy('data', 'desc')
+    .onSnapshot(snapshot => {
+      let html = '';
+      if (snapshot.empty) {
+        html = '<p style="color:#888; text-align:center; padding:15px;">Nenhum pedido aguardando confirmação.</p>';
+      }
+      snapshot.forEach(doc => {
+        const p = { id: doc.id, ...doc.data() };
+        html += `<div class="pedido">
+          <span class="status pendente">⏳ Aguardando PIX</span>
+          <p><strong>Restaurante:</strong> ${p.restaurante}</p>
+          <p><strong>Endereço:</strong> ${p.endereco}</p>
+          <p><strong>Valor total:</strong> R$ ${p.valorTotal.toFixed(2)}</p>
+          <p><strong>Sua parte (20%):</strong> R$ ${p.taxa.toFixed(2)}</p>
+          <p><strong>Motoboy recebe:</strong> R$ ${p.valorMoto.toFixed(2)}</p>
+          <button class="btn-confirmar" onclick="confirmarPix('${p.id}')">✅ Confirmar que recebi o PIX</button>
+        </div>`;
+      });
+      document.getElementById('listaPendentes').innerHTML = html;
+    });
+
+  unsubscribeConfirmados = db.collection('pedidos')
+    .where('status', 'in', ['disponivel', 'aceito', 'entregue'])
+    .orderBy('data', 'desc')
+    .onSnapshot(snapshot => {
+      let html = '';
+      totalTaxa = 0;
+      totalCount = 0;
+      
+      if (snapshot.empty) {
+        html = '<p style="color:#888; text-align:center; padding:15px;">Nenhum pedido confirmado ainda.</p>';
+      }
+      snapshot.forEach(doc => {
+        const p = { id: doc.id, ...doc.data() };
+        totalCount++;
+        totalTaxa += p.taxa || 0;
+        
+        let statusClass, statusTexto;
+        if (p.status === 'disponivel') {
+          statusClass = 'confirmado';
+          statusTexto = '✅ Disponível para motoboys';
+        } else if (p.status === 'aceito') {
+          statusClass = 'aceito';
+          statusTexto = '🔵 Aceito por: ' + (p.motoboy || 'Desconhecido');
+        } else {
+          statusClass = 'entregue';
+          statusTexto = '✅ Entregue';
+        }
+        
+        html += `<div class="pedido pedido-confirmado">
+          <span class="status ${statusClass}">${statusTexto}</span>
+          <p><strong>Restaurante:</strong> ${p.restaurante}</p>
+          <p><strong>Endereço:</strong> ${p.endereco}</p>
+          <p><strong>Valor total:</strong> R$ ${p.valorTotal.toFixed(2)}</p>
+          <p><strong>Sua parte (20%):</strong> R$ ${p.taxa.toFixed(2)}</p>
+          ${p.status !== 'entregue' ? `<button class="btn-entregue" onclick="marcarEntregue('${p.id}')">📦 Marcar como Entregue</button>` : ''}
+        </div>`;
+      });
+      
+      document.getElementById('listaConfirmados').innerHTML = html;
+      document.getElementById('totalPedidos').textContent = totalCount;
+      document.getElementById('totalTaxa').textContent = 'R$ ' + totalTaxa.toFixed(2);
+    });
 }
 </script>
+
 </body>
 </html>
