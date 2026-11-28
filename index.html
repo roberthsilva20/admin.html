@@ -65,7 +65,6 @@ function mostrarAba(nome){
   document.getElementById("area"+nome.charAt(0).toUpperCase()+nome.slice(1)).style.display = "block";
 }
 
-// ABA PIX
 db.collection("pedidos").where("status","==","aguardando-aprovacao").onSnapshot(snap=>{
   let htmlPix = "";
   snap.forEach(doc=>{
@@ -83,7 +82,6 @@ db.collection("pedidos").where("status","==","aguardando-aprovacao").onSnapshot(
   document.getElementById("listaPix").innerHTML = htmlPix;
 })
 
-// ABA TODOS OS PEDIDOS
 db.collection("pedidos").onSnapshot(snap=>{
   let htmlTodos = "";
   snap.forEach(doc=>{
@@ -102,7 +100,6 @@ db.collection("pedidos").onSnapshot(snap=>{
   document.getElementById("listaPedidos").innerHTML = htmlTodos;
 })
 
-// ABA SALDO POR MOTOBOY
 db.collection("pedidos").where("status","==","aceito").onSnapshot(snap=>{
   let saldos = {};
   snap.forEach(doc=>{
@@ -118,11 +115,11 @@ db.collection("pedidos").where("status","==","aceito").onSnapshot(snap=>{
     <div class="pedido">
       <p><strong>ID Motoboy:</strong> ${idMotoboy}</p>
       <p><strong>Saldo a receber:</strong> R$ ${saldos[idMotoboy].toFixed(2)}</p>
-      <button class="pagar" onclick="marcarPago('${idMotoboy}')">✅ MARCAR ESSE MOTOBOY COMO PAGO (ZERA SEUS PEDIDOS ACEITOS)</button>
+      <button class="pagar" onclick="marcarPago('${idMotoboy}')">✅ MARCAR COMO PAGO</button>
     </div>
     `;
   }
-  if(htmlSaldo === "") htmlSaldo = "<p>Nenhum saldo pendente para os motoboys!</p>";
+  if(htmlSaldo === "") htmlSaldo = "<p>Nenhum saldo pendente!</p>";
   document.getElementById("listaSaldoMotoboys").innerHTML = htmlSaldo;
 })
 
@@ -130,17 +127,17 @@ async function confirmarPix(idPedido){
   await db.collection("pedidos").doc(idPedido).update({
     status: "confirmado"
   })
-  alert("PIX CONFIRMADO! Agora os motoboys já podem ver esse pedido!!!")
+  alert("PIX CONFIRMADO!");
 }
 
 async function marcarPago(idMotoboy){
-  const confirma = confirm("Tem certeza que já pagou todo o saldo para esse motoboy? Vamos alterar os pedidos dele de 'aceito' para 'pago'!");
+  const confirma = confirm("Tem certeza que já pagou esse motoboy?");
   if(!confirma) return;
   const snapPedidos = await db.collection("pedidos").where("idMotoboy","==",idMotoboy).where("status","==","aceito").get();
   snapPedidos.forEach(async (doc)=>{
     await doc.ref.update({status:"pago"});
   })
-  alert("PAGAMENTO CONFIRMADO! O saldo desse motoboy foi zerado!");
+  alert("PAGO! Agora o saldo ZERA tanto no painel do dono COMO NO PAINEL DO MOTOBOY!");
 }
 </script>
 </body>
