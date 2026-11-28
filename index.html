@@ -90,7 +90,7 @@ db.collection("pedidos").onSnapshot(snap=>{
     <div class="pedido">
       <p><strong>ID:</strong> ${doc.id}</p>
       <p><strong>Status:</strong> ${p.status}</p>
-      <p><strong>ID Motoboy:</strong> ${p.idMotoboy || "Sem motoboy ainda"}</p>
+      <p><strong>ID Motoboy:</strong> ${p.idMotoboy || "SEM idMotoboy"}</p>
       <p><strong>Restaurante:</strong> ${p.restauranteNome}</p>
       <p><strong>Endereço:</strong> ${p.endereco}</p>
       <p><strong>Valor Total:</strong> R$ ${p.valorTotal}</p>
@@ -100,7 +100,9 @@ db.collection("pedidos").onSnapshot(snap=>{
   document.getElementById("listaPedidos").innerHTML = htmlTodos;
 })
 
-db.collection("pedidos").where("status","==","aceito").onSnapshot(snap=>{
+// FUNÇÃO CORRIGIDA PARA CARREGAR SALDOS
+async function carregarSaldosMotoboys(){
+  const snap = await db.collection("pedidos").where("status","==","aceito").get();
   let saldos = {};
   snap.forEach(doc=>{
     const p = doc.data();
@@ -121,7 +123,9 @@ db.collection("pedidos").where("status","==","aceito").onSnapshot(snap=>{
   }
   if(htmlSaldo === "") htmlSaldo = "<p>Nenhum saldo pendente!</p>";
   document.getElementById("listaSaldoMotoboys").innerHTML = htmlSaldo;
-})
+}
+
+carregarSaldosMotoboys();
 
 async function confirmarPix(idPedido){
   await db.collection("pedidos").doc(idPedido).update({
@@ -137,7 +141,8 @@ async function marcarPago(idMotoboy){
   snapPedidos.forEach(async (doc)=>{
     await doc.ref.update({status:"pago"});
   })
-  alert("PAGO! Agora o saldo ZERA tanto no painel do dono COMO NO PAINEL DO MOTOBOY!");
+  alert("PAGAMENTO CONFIRMADO!");
+  carregarSaldosMotoboys();
 }
 </script>
 </body>
